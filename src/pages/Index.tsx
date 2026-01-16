@@ -10,6 +10,7 @@ import RevenueCharts from '@/components/RevenueCharts';
 import DataTable from '@/components/DataTable';
 import TopTracks from '@/components/TopTracks';
 import AggregatorTabs from '@/components/AggregatorTabs';
+import CurrencySettings from '@/components/CurrencySettings';
 import { RoyaltyData, FilterState } from '@/types/royalty';
 import { getAggregatorConfig } from '@/utils/aggregatorConfigs';
 import {
@@ -102,19 +103,24 @@ const Index = () => {
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
         <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center gap-3">
-            <motion.div
-              initial={{ rotate: 0 }}
-              animate={{ rotate: 360 }}
-              transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-              className="p-2 rounded-xl bg-primary/20"
-            >
-              <Disc3 className="w-6 h-6 text-primary" />
-            </motion.div>
-            <div>
-              <h1 className="text-xl font-bold gradient-text">RoyaltyCalc</h1>
-              <p className="text-xs text-muted-foreground">Kalkulator Royalti Musik</p>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <motion.div
+                initial={{ rotate: 0 }}
+                animate={{ rotate: 360 }}
+                transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+                className="p-2 rounded-xl bg-primary/20"
+              >
+                <Disc3 className="w-6 h-6 text-primary" />
+              </motion.div>
+              <div>
+                <h1 className="text-xl font-bold gradient-text">RoyaltyCalc</h1>
+                <p className="text-xs text-muted-foreground">Kalkulator Royalti Musik</p>
+              </div>
             </div>
+            
+            {/* Currency Settings */}
+            <CurrencySettings />
           </div>
         </div>
       </header>

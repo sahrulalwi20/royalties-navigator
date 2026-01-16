@@ -1,18 +1,20 @@
 import { motion } from 'framer-motion';
 import { TrendingUp, Music2, DollarSign, BarChart3, Star, Radio } from 'lucide-react';
 import { RoyaltySummary } from '@/types/royalty';
-import { formatCurrency, formatNumber } from '@/utils/royaltyCalculations';
+import { useCurrency, formatDualCurrency } from '@/contexts/CurrencyContext';
+import { formatNumber } from '@/utils/royaltyCalculations';
 
 interface StatCardProps {
   title: string;
   value: string | number;
+  subValue?: string;
   subtitle?: string;
   icon: React.ReactNode;
   delay?: number;
   highlight?: boolean;
 }
 
-const StatCard = ({ title, value, subtitle, icon, delay = 0, highlight }: StatCardProps) => (
+const StatCard = ({ title, value, subValue, subtitle, icon, delay = 0, highlight }: StatCardProps) => (
   <motion.div
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
@@ -20,11 +22,14 @@ const StatCard = ({ title, value, subtitle, icon, delay = 0, highlight }: StatCa
     className={`stat-card ${highlight ? 'glow-effect border-primary/40' : ''}`}
   >
     <div className="flex items-start justify-between">
-      <div className="space-y-2">
+      <div className="space-y-1">
         <p className="text-sm text-muted-foreground uppercase tracking-wide">{title}</p>
-        <p className={`text-2xl font-bold ${highlight ? 'gradient-text' : 'text-foreground'}`}>
+        <p className={`text-xl font-bold ${highlight ? 'gradient-text' : 'text-foreground'}`}>
           {value}
         </p>
+        {subValue && (
+          <p className="text-sm font-medium text-muted-foreground">{subValue}</p>
+        )}
         {subtitle && (
           <p className="text-xs text-muted-foreground">{subtitle}</p>
         )}
@@ -41,11 +46,16 @@ interface SummaryCardsProps {
 }
 
 const SummaryCards = ({ summary }: SummaryCardsProps) => {
+  const { exchangeRate } = useCurrency();
+  const dualRevenue = formatDualCurrency(summary.totalRevenue, exchangeRate);
+  const dualAvg = formatDualCurrency(summary.avgRevenuePerStream, exchangeRate);
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
       <StatCard
         title="Total Revenue"
-        value={formatCurrency(summary.totalRevenue)}
+        value={dualRevenue.usd}
+        subValue={dualRevenue.idr}
         icon={<DollarSign className="w-5 h-5 text-primary" />}
         delay={0}
         highlight
@@ -63,10 +73,9 @@ const SummaryCards = ({ summary }: SummaryCardsProps) => {
         delay={0.2}
       />
       <StatCard
-        title="Avg Revenue/Stream"
-        value={summary.avgRevenuePerStream < 1 
-          ? `$${summary.avgRevenuePerStream.toFixed(6)}` 
-          : `Rp ${summary.avgRevenuePerStream.toFixed(2)}`}
+        title="Avg/Stream"
+        value={dualAvg.usd}
+        subValue={dualAvg.idr}
         icon={<TrendingUp className="w-5 h-5 text-success" />}
         delay={0.3}
       />
