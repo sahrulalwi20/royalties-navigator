@@ -11,6 +11,7 @@ import { RoyaltyData } from '@/types/royalty';
 import { useCurrency, formatDualCurrency } from '@/contexts/CurrencyContext';
 import { formatNumber } from '@/utils/royaltyCalculations';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { formatCountryWithCode } from '@/utils/countryNames';
 
 interface DataTableProps {
   data: RoyaltyData[];
@@ -42,6 +43,7 @@ const DataTable = ({ data }: DataTableProps) => {
               <TableHead className="text-muted-foreground font-medium">Track</TableHead>
               <TableHead className="text-muted-foreground font-medium">Artis</TableHead>
               <TableHead className="text-muted-foreground font-medium">Platform</TableHead>
+              <TableHead className="text-muted-foreground font-medium">Negara</TableHead>
               <TableHead className="text-muted-foreground font-medium text-right">Streams</TableHead>
               <TableHead className="text-muted-foreground font-medium text-right">Revenue (USD)</TableHead>
               <TableHead className="text-muted-foreground font-medium text-right">Revenue (IDR)</TableHead>
@@ -66,6 +68,9 @@ const DataTable = ({ data }: DataTableProps) => {
                     <span className="px-2 py-1 text-xs rounded-full bg-primary/10 text-primary">
                       {row.platform}
                     </span>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground text-sm">
+                    {row.country ? formatCountryWithCode(row.country) : '-'}
                   </TableCell>
                   <TableCell className="text-right text-foreground">
                     {formatNumber(row.streams)}
