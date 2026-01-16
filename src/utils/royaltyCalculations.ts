@@ -116,6 +116,17 @@ export const getTopTracks = (data: RoyaltyData[], limit = 10) => {
 };
 
 export const formatCurrency = (value: number): string => {
+  // Auto-detect: if value is very small (< 1), assume USD
+  // DistroKid reports earnings in USD with small decimal values
+  if (value < 100) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 6,
+    }).format(value);
+  }
+  
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',

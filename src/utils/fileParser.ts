@@ -8,36 +8,72 @@ const normalizeColumnName = (col: string): string => {
   const normalized = col.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
   
   const mappings: Record<string, string> = {
+    // Track title mappings
     'title': 'trackTitle',
     'tracktitle': 'trackTitle',
     'trackname': 'trackTitle',
     'songname': 'trackTitle',
     'song': 'trackTitle',
     'track': 'trackTitle',
+    'songtitle': 'trackTitle',
+    'releasetitle': 'trackTitle',
+    
+    // Artist mappings
     'artist': 'artist',
     'artistname': 'artist',
     'performer': 'artist',
+    'primaryartist': 'artist',
+    
+    // Platform/Store mappings
     'platform': 'platform',
     'store': 'platform',
     'dsp': 'platform',
     'service': 'platform',
+    'storename': 'platform',
+    'servicename': 'platform',
+    
+    // Streams/Quantity mappings
     'streams': 'streams',
     'plays': 'streams',
     'quantity': 'streams',
     'units': 'streams',
+    'totalstreams': 'streams',
+    'playcount': 'streams',
+    
+    // Revenue/Earnings mappings - including DistroKid format
     'revenue': 'revenue',
     'earnings': 'revenue',
     'royalty': 'revenue',
     'royalties': 'revenue',
     'amount': 'revenue',
     'netrevenue': 'revenue',
+    'earningsusd': 'revenue',
+    'earningslocal': 'revenue',
+    'totalearnings': 'revenue',
+    'netearnings': 'revenue',
+    'grossrevenue': 'revenue',
+    'netpayable': 'revenue',
+    'youreceive': 'revenue',
+    'artistearnings': 'revenue',
+    
+    // Date mappings
     'date': 'date',
     'reportdate': 'date',
     'salesdate': 'date',
     'period': 'date',
+    'reportingdate': 'date',
+    'salemonth': 'date',
+    'dateinserted': 'date',
+    'saleperiod': 'date',
+    
+    // Country mappings
     'country': 'country',
     'territory': 'country',
     'region': 'country',
+    'countryofsale': 'country',
+    'saleterritory': 'country',
+    
+    // ISRC
     'isrc': 'isrc',
   };
   
