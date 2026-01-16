@@ -257,7 +257,7 @@ const Index = () => {
       <footer className="border-t border-border/50 mt-16">
         <div className="container mx-auto px-4 py-6">
           <p className="text-center text-sm text-muted-foreground">
-            RoyaltyCalc - Kalkulator Royalti Musik DSP Agregator
+            RoyaltyCalc - © 2026 Artificial Skyline Management
           </p>
         </div>
       </footer>
