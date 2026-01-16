@@ -24,7 +24,8 @@ export interface RoyaltySummary {
 
 export interface FilterState {
   platform: string;
-  dateRange: { from: Date | undefined; to: Date | undefined };
+  month: string;
+  country: string;
   searchQuery: string;
 }
 
