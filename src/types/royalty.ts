@@ -8,6 +8,9 @@ export interface RoyaltyData {
   date: string;
   country?: string;
   isrc?: string;
+  album?: string;
+  featuredArtist?: string;
+  upc?: string;
 }
 
 export interface RoyaltySummary {

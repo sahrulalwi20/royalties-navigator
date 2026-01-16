@@ -11,7 +11,7 @@ const normalizeColumnName = (col: string): string => {
 
 const parseValue = (value: any, field: string): any => {
   if (value === null || value === undefined || value === '') {
-    if (field === 'streams' || field === 'revenue') return 0;
+    if (field === 'streams' || field === 'revenue' || field === 'grossRevenue') return 0;
     return '';
   }
   
@@ -20,7 +20,7 @@ const parseValue = (value: any, field: string): any => {
     return isNaN(num) ? 0 : Math.round(num);
   }
   
-  if (field === 'revenue') {
+  if (field === 'revenue' || field === 'grossRevenue') {
     const num = parseFloat(String(value).replace(/[^0-9.-]/g, ''));
     return isNaN(num) ? 0 : num;
   }
@@ -105,26 +105,34 @@ const processRawData = (rawData: any[], config: AggregatorConfig): RoyaltyData[]
   });
   
   return rawData.map((row) => {
-    const processed: Partial<RoyaltyData> = { id: generateId() };
+    const processed: Record<string, any> = { id: generateId() };
     
     Object.entries(row).forEach(([key, value]) => {
       const normalizedKey = columnMap[key];
       if (normalizedKey) {
-        (processed as any)[normalizedKey] = parseValue(value, normalizedKey);
+        processed[normalizedKey] = parseValue(value, normalizedKey);
       }
     });
+    
+    // Handle platform naming - prefer storeservice/platform over store
+    let platformName = processed.platform || processed.storeService || processed.store || config.name;
+    
+    // Clean up platform name (e.g., "ITunes" -> "iTunes")
+    if (platformName === 'ITunes') platformName = 'iTunes';
     
     // Ensure required fields have default values
     return {
       id: processed.id || generateId(),
       trackTitle: processed.trackTitle || 'Unknown Track',
       artist: processed.artist || 'Unknown Artist',
-      platform: processed.platform || config.name,
+      platform: platformName,
       streams: processed.streams || 0,
       revenue: processed.revenue || 0,
-      date: processed.date || new Date().toISOString().split('T')[0],
+      date: processed.date || processed.paymentDate || new Date().toISOString().split('T')[0],
       country: processed.country,
       isrc: processed.isrc,
+      album: processed.album,
+      featuredArtist: processed.featuredArtist,
     } as RoyaltyData;
   });
 };
