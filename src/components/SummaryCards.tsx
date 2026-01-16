@@ -64,7 +64,9 @@ const SummaryCards = ({ summary }: SummaryCardsProps) => {
       />
       <StatCard
         title="Avg Revenue/Stream"
-        value={`Rp ${summary.avgRevenuePerStream.toFixed(4)}`}
+        value={summary.avgRevenuePerStream < 1 
+          ? `$${summary.avgRevenuePerStream.toFixed(6)}` 
+          : `Rp ${summary.avgRevenuePerStream.toFixed(2)}`}
         icon={<TrendingUp className="w-5 h-5 text-success" />}
         delay={0.3}
       />
