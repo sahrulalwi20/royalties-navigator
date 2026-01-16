@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Music, Disc3 } from 'lucide-react';
 import { Toaster } from '@/components/ui/sonner';
 import { toast } from 'sonner';
@@ -9,7 +9,9 @@ import DataFilters from '@/components/DataFilters';
 import RevenueCharts from '@/components/RevenueCharts';
 import DataTable from '@/components/DataTable';
 import TopTracks from '@/components/TopTracks';
+import AggregatorTabs from '@/components/AggregatorTabs';
 import { RoyaltyData, FilterState } from '@/types/royalty';
+import { getAggregatorConfig } from '@/utils/aggregatorConfigs';
 import {
   calculateSummary,
   getPlatformData,
@@ -18,12 +20,20 @@ import {
 } from '@/utils/royaltyCalculations';
 
 const Index = () => {
-  const [rawData, setRawData] = useState<RoyaltyData[]>([]);
+  const [activeAggregator, setActiveAggregator] = useState('distrokid');
+  const [dataByAggregator, setDataByAggregator] = useState<Record<string, RoyaltyData[]>>({
+    distrokid: [],
+    landr: [],
+    soundon: [],
+  });
   const [filters, setFilters] = useState<FilterState>({
     platform: 'all',
     dateRange: { from: undefined, to: undefined },
     searchQuery: '',
   });
+
+  const currentConfig = getAggregatorConfig(activeAggregator);
+  const rawData = dataByAggregator[activeAggregator] || [];
 
   // Get unique platforms for filter dropdown
   const platforms = useMemo(() => {
@@ -60,15 +70,30 @@ const Index = () => {
   const topTracks = useMemo(() => getTopTracks(filteredData), [filteredData]);
 
   const handleDataLoaded = (data: RoyaltyData[]) => {
-    setRawData(data);
+    setDataByAggregator((prev) => ({
+      ...prev,
+      [activeAggregator]: data,
+    }));
     if (data.length > 0) {
-      toast.success(`Berhasil memuat ${data.length.toLocaleString()} entri data`);
+      toast.success(`Berhasil memuat ${data.length.toLocaleString()} entri data dari ${currentConfig?.name}`);
     }
   };
 
   const handleError = (error: string) => {
     toast.error(error);
   };
+
+  const handleTabChange = (tabId: string) => {
+    setActiveAggregator(tabId);
+    // Reset filters when switching tabs
+    setFilters({
+      platform: 'all',
+      dateRange: { from: undefined, to: undefined },
+      searchQuery: '',
+    });
+  };
+
+  if (!currentConfig) return null;
 
   return (
     <div className="min-h-screen bg-background">
@@ -96,42 +121,70 @@ const Index = () => {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8 space-y-8">
-        {/* Upload Section */}
+        {/* Aggregator Tabs */}
         <section>
-          <FileUpload onDataLoaded={handleDataLoaded} onError={handleError} />
+          <AggregatorTabs 
+            activeTab={activeAggregator} 
+            onTabChange={handleTabChange} 
+          />
         </section>
 
+        {/* Upload Section - Animated based on active aggregator */}
+        <AnimatePresence mode="wait">
+          <motion.section
+            key={activeAggregator}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.3 }}
+          >
+            <FileUpload 
+              onDataLoaded={handleDataLoaded} 
+              onError={handleError}
+              aggregatorConfig={currentConfig}
+            />
+          </motion.section>
+        </AnimatePresence>
+
         {rawData.length > 0 && (
-          <>
-            {/* Filters */}
-            <section>
-              <DataFilters
-                filters={filters}
-                onFilterChange={setFilters}
-                platforms={platforms}
-              />
-            </section>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`content-${activeAggregator}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="space-y-8"
+            >
+              {/* Filters */}
+              <section>
+                <DataFilters
+                  filters={filters}
+                  onFilterChange={setFilters}
+                  platforms={platforms}
+                />
+              </section>
 
-            {/* Summary Cards */}
-            <section>
-              <SummaryCards summary={summary} />
-            </section>
+              {/* Summary Cards */}
+              <section>
+                <SummaryCards summary={summary} />
+              </section>
 
-            {/* Charts */}
-            <section>
-              <RevenueCharts platformData={platformData} monthlyTrend={monthlyTrend} />
-            </section>
+              {/* Charts */}
+              <section>
+                <RevenueCharts platformData={platformData} monthlyTrend={monthlyTrend} />
+              </section>
 
-            {/* Top Tracks & Data Table */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-1">
-                <TopTracks tracks={topTracks} />
+              {/* Top Tracks & Data Table */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-1">
+                  <TopTracks tracks={topTracks} />
+                </div>
+                <div className="lg:col-span-2">
+                  <DataTable data={filteredData} />
+                </div>
               </div>
-              <div className="lg:col-span-2">
-                <DataTable data={filteredData} />
-              </div>
-            </div>
-          </>
+            </motion.div>
+          </AnimatePresence>
         )}
 
         {/* Empty State */}
@@ -142,15 +195,17 @@ const Index = () => {
             transition={{ delay: 0.5 }}
             className="text-center py-16"
           >
-            <div className="inline-flex p-6 rounded-full bg-muted/50 mb-6">
-              <Music className="w-12 h-12 text-muted-foreground" />
+            <div 
+              className="inline-flex p-6 rounded-full mb-6"
+              style={{ backgroundColor: `${currentConfig.color}20` }}
+            >
+              <Music className="w-12 h-12" style={{ color: currentConfig.color }} />
             </div>
             <h2 className="text-2xl font-semibold text-foreground mb-2">
-              Mulai Analisis Royalti
+              Upload Laporan {currentConfig.name}
             </h2>
             <p className="text-muted-foreground max-w-md mx-auto">
-              Upload file laporan dari agregator musik Anda (DistroKid, TuneCore, CD Baby, dll) 
-              untuk melihat analisis revenue dan streaming.
+              {currentConfig.description} untuk melihat analisis revenue dan streaming Anda.
             </p>
           </motion.div>
         )}

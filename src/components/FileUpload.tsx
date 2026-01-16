@@ -3,13 +3,15 @@ import { motion } from 'framer-motion';
 import { Upload, FileSpreadsheet, X, FileText } from 'lucide-react';
 import { parseFile } from '@/utils/fileParser';
 import { RoyaltyData } from '@/types/royalty';
+import { AggregatorConfig } from '@/utils/aggregatorConfigs';
 
 interface FileUploadProps {
   onDataLoaded: (data: RoyaltyData[]) => void;
   onError: (error: string) => void;
+  aggregatorConfig: AggregatorConfig;
 }
 
-const FileUpload = ({ onDataLoaded, onError }: FileUploadProps) => {
+const FileUpload = ({ onDataLoaded, onError, aggregatorConfig }: FileUploadProps) => {
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -29,7 +31,7 @@ const FileUpload = ({ onDataLoaded, onError }: FileUploadProps) => {
     setFileName(file.name);
     
     try {
-      const data = await parseFile(file);
+      const data = await parseFile(file, aggregatorConfig);
       onDataLoaded(data);
     } catch (error) {
       onError(error instanceof Error ? error.message : 'Gagal memproses file');
@@ -47,7 +49,7 @@ const FileUpload = ({ onDataLoaded, onError }: FileUploadProps) => {
     if (file) {
       processFile(file);
     }
-  }, []);
+  }, [aggregatorConfig]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -61,6 +63,8 @@ const FileUpload = ({ onDataLoaded, onError }: FileUploadProps) => {
     onDataLoaded([]);
   };
 
+  const acceptedFormats = aggregatorConfig.supportedFormats.join(',');
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -72,11 +76,15 @@ const FileUpload = ({ onDataLoaded, onError }: FileUploadProps) => {
         className={`
           relative border-2 border-dashed rounded-xl p-8 transition-all duration-300 cursor-pointer
           ${isDragging 
-            ? 'border-primary bg-primary/10 scale-[1.02]' 
-            : 'border-border hover:border-primary/50 hover:bg-muted/30'
+            ? 'scale-[1.02]' 
+            : 'hover:border-opacity-70 hover:bg-muted/30'
           }
           ${isProcessing ? 'pointer-events-none opacity-70' : ''}
         `}
+        style={{
+          borderColor: isDragging ? aggregatorConfig.color : 'hsl(var(--border))',
+          backgroundColor: isDragging ? `${aggregatorConfig.color}15` : undefined,
+        }}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
@@ -85,7 +93,7 @@ const FileUpload = ({ onDataLoaded, onError }: FileUploadProps) => {
         <input
           id="file-input"
           type="file"
-          accept=".csv,.tsv,.xlsx,.xls"
+          accept={acceptedFormats}
           onChange={handleFileSelect}
           className="hidden"
         />
@@ -93,13 +101,22 @@ const FileUpload = ({ onDataLoaded, onError }: FileUploadProps) => {
         <div className="flex flex-col items-center gap-4">
           {isProcessing ? (
             <>
-              <div className="w-16 h-16 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
-              <p className="text-muted-foreground">Memproses file...</p>
+              <div 
+                className="w-16 h-16 rounded-full border-4 border-opacity-30 animate-spin"
+                style={{ 
+                  borderColor: `${aggregatorConfig.color}30`,
+                  borderTopColor: aggregatorConfig.color,
+                }}
+              />
+              <p className="text-muted-foreground">Memproses file {aggregatorConfig.name}...</p>
             </>
           ) : fileName ? (
             <>
-              <div className="flex items-center gap-3 px-4 py-2 bg-primary/10 rounded-lg">
-                <FileSpreadsheet className="w-6 h-6 text-primary" />
+              <div 
+                className="flex items-center gap-3 px-4 py-2 rounded-lg"
+                style={{ backgroundColor: `${aggregatorConfig.color}20` }}
+              >
+                <FileSpreadsheet className="w-6 h-6" style={{ color: aggregatorConfig.color }} />
                 <span className="text-foreground font-medium">{fileName}</span>
                 <button
                   onClick={(e) => {
@@ -116,35 +133,34 @@ const FileUpload = ({ onDataLoaded, onError }: FileUploadProps) => {
           ) : (
             <>
               <motion.div
-                className={`
-                  p-4 rounded-full transition-all duration-300
-                  ${isDragging ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}
-                `}
+                className="p-4 rounded-full transition-all duration-300"
+                style={{ 
+                  backgroundColor: isDragging ? aggregatorConfig.color : 'hsl(var(--muted))',
+                  color: isDragging ? 'white' : 'hsl(var(--muted-foreground))',
+                }}
                 animate={{ scale: isDragging ? 1.1 : 1 }}
               >
                 <Upload className="w-8 h-8" />
               </motion.div>
               <div className="text-center">
                 <p className="text-lg font-medium text-foreground">
-                  Drop file laporan agregator di sini
+                  Drop file laporan <span style={{ color: aggregatorConfig.color }}>{aggregatorConfig.name}</span> di sini
                 </p>
                 <p className="text-sm text-muted-foreground mt-1">
                   atau klik untuk memilih file
                 </p>
               </div>
               <div className="flex items-center gap-4 mt-2">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <FileText className="w-4 h-4" />
-                  <span>CSV</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <FileSpreadsheet className="w-4 h-4" />
-                  <span>Excel (XLSX, XLS)</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <FileText className="w-4 h-4" />
-                  <span>TSV</span>
-                </div>
+                {aggregatorConfig.supportedFormats.map((format) => (
+                  <div key={format} className="flex items-center gap-2 text-xs text-muted-foreground">
+                    {format === '.tsv' || format === '.csv' ? (
+                      <FileText className="w-4 h-4" />
+                    ) : (
+                      <FileSpreadsheet className="w-4 h-4" />
+                    )}
+                    <span>{format.toUpperCase().replace('.', '')}</span>
+                  </div>
+                ))}
               </div>
             </>
           )}

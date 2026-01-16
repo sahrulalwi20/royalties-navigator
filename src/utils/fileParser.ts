@@ -1,83 +1,12 @@
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { RoyaltyData } from '@/types/royalty';
+import { AggregatorConfig } from './aggregatorConfigs';
 
 const generateId = () => Math.random().toString(36).substr(2, 9);
 
 const normalizeColumnName = (col: string): string => {
-  const normalized = col.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
-  
-  const mappings: Record<string, string> = {
-    // Track title mappings
-    'title': 'trackTitle',
-    'tracktitle': 'trackTitle',
-    'trackname': 'trackTitle',
-    'songname': 'trackTitle',
-    'song': 'trackTitle',
-    'track': 'trackTitle',
-    'songtitle': 'trackTitle',
-    'releasetitle': 'trackTitle',
-    
-    // Artist mappings
-    'artist': 'artist',
-    'artistname': 'artist',
-    'performer': 'artist',
-    'primaryartist': 'artist',
-    
-    // Platform/Store mappings
-    'platform': 'platform',
-    'store': 'platform',
-    'dsp': 'platform',
-    'service': 'platform',
-    'storename': 'platform',
-    'servicename': 'platform',
-    
-    // Streams/Quantity mappings
-    'streams': 'streams',
-    'plays': 'streams',
-    'quantity': 'streams',
-    'units': 'streams',
-    'totalstreams': 'streams',
-    'playcount': 'streams',
-    
-    // Revenue/Earnings mappings - including DistroKid format
-    'revenue': 'revenue',
-    'earnings': 'revenue',
-    'royalty': 'revenue',
-    'royalties': 'revenue',
-    'amount': 'revenue',
-    'netrevenue': 'revenue',
-    'earningsusd': 'revenue',
-    'earningslocal': 'revenue',
-    'totalearnings': 'revenue',
-    'netearnings': 'revenue',
-    'grossrevenue': 'revenue',
-    'netpayable': 'revenue',
-    'youreceive': 'revenue',
-    'artistearnings': 'revenue',
-    
-    // Date mappings
-    'date': 'date',
-    'reportdate': 'date',
-    'salesdate': 'date',
-    'period': 'date',
-    'reportingdate': 'date',
-    'salemonth': 'date',
-    'dateinserted': 'date',
-    'saleperiod': 'date',
-    
-    // Country mappings
-    'country': 'country',
-    'territory': 'country',
-    'region': 'country',
-    'countryofsale': 'country',
-    'saleterritory': 'country',
-    
-    // ISRC
-    'isrc': 'isrc',
-  };
-  
-  return mappings[normalized] || normalized;
+  return col.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
 };
 
 const parseValue = (value: any, field: string): any => {
@@ -99,14 +28,14 @@ const parseValue = (value: any, field: string): any => {
   return String(value).trim();
 };
 
-export const parseCSV = (file: File): Promise<RoyaltyData[]> => {
+export const parseCSV = (file: File, config: AggregatorConfig): Promise<RoyaltyData[]> => {
   return new Promise((resolve, reject) => {
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
       complete: (results) => {
         try {
-          const data = processRawData(results.data);
+          const data = processRawData(results.data, config);
           resolve(data);
         } catch (error) {
           reject(error);
@@ -117,7 +46,7 @@ export const parseCSV = (file: File): Promise<RoyaltyData[]> => {
   });
 };
 
-export const parseTSV = (file: File): Promise<RoyaltyData[]> => {
+export const parseTSV = (file: File, config: AggregatorConfig): Promise<RoyaltyData[]> => {
   return new Promise((resolve, reject) => {
     Papa.parse(file, {
       header: true,
@@ -125,7 +54,7 @@ export const parseTSV = (file: File): Promise<RoyaltyData[]> => {
       skipEmptyLines: true,
       complete: (results) => {
         try {
-          const data = processRawData(results.data);
+          const data = processRawData(results.data, config);
           resolve(data);
         } catch (error) {
           reject(error);
@@ -136,7 +65,7 @@ export const parseTSV = (file: File): Promise<RoyaltyData[]> => {
   });
 };
 
-export const parseExcel = (file: File): Promise<RoyaltyData[]> => {
+export const parseExcel = (file: File, config: AggregatorConfig): Promise<RoyaltyData[]> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     
@@ -148,7 +77,7 @@ export const parseExcel = (file: File): Promise<RoyaltyData[]> => {
         const worksheet = workbook.Sheets[sheetName];
         const jsonData = XLSX.utils.sheet_to_json(worksheet);
         
-        const royaltyData = processRawData(jsonData);
+        const royaltyData = processRawData(jsonData, config);
         resolve(royaltyData);
       } catch (error) {
         reject(error);
@@ -160,15 +89,19 @@ export const parseExcel = (file: File): Promise<RoyaltyData[]> => {
   });
 };
 
-const processRawData = (rawData: any[]): RoyaltyData[] => {
+const processRawData = (rawData: any[], config: AggregatorConfig): RoyaltyData[] => {
   if (!rawData.length) return [];
   
   const columnMap: Record<string, string> = {};
   const firstRow = rawData[0];
   
+  // Map columns based on aggregator config
   Object.keys(firstRow).forEach((col) => {
     const normalized = normalizeColumnName(col);
-    columnMap[col] = normalized;
+    const mappedField = config.columnMappings[normalized];
+    if (mappedField) {
+      columnMap[col] = mappedField;
+    }
   });
   
   return rawData.map((row) => {
@@ -186,7 +119,7 @@ const processRawData = (rawData: any[]): RoyaltyData[] => {
       id: processed.id || generateId(),
       trackTitle: processed.trackTitle || 'Unknown Track',
       artist: processed.artist || 'Unknown Artist',
-      platform: processed.platform || 'Unknown Platform',
+      platform: processed.platform || config.name,
       streams: processed.streams || 0,
       revenue: processed.revenue || 0,
       date: processed.date || new Date().toISOString().split('T')[0],
@@ -196,18 +129,18 @@ const processRawData = (rawData: any[]): RoyaltyData[] => {
   });
 };
 
-export const parseFile = async (file: File): Promise<RoyaltyData[]> => {
+export const parseFile = async (file: File, config: AggregatorConfig): Promise<RoyaltyData[]> => {
   const extension = file.name.split('.').pop()?.toLowerCase();
   
   switch (extension) {
     case 'csv':
-      return parseCSV(file);
+      return parseCSV(file, config);
     case 'tsv':
-      return parseTSV(file);
+      return parseTSV(file, config);
     case 'xlsx':
     case 'xls':
-      return parseExcel(file);
+      return parseExcel(file, config);
     default:
-      throw new Error(`Unsupported file format: ${extension}`);
+      throw new Error(`Format file tidak didukung: ${extension}`);
   }
 };
