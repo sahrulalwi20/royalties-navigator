@@ -8,7 +8,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { RoyaltyData } from '@/types/royalty';
-import { formatCurrency, formatNumber } from '@/utils/royaltyCalculations';
+import { useCurrency, formatDualCurrency } from '@/contexts/CurrencyContext';
+import { formatNumber } from '@/utils/royaltyCalculations';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface DataTableProps {
@@ -16,6 +17,8 @@ interface DataTableProps {
 }
 
 const DataTable = ({ data }: DataTableProps) => {
+  const { exchangeRate } = useCurrency();
+
   if (!data.length) {
     return null;
   }
@@ -40,38 +43,45 @@ const DataTable = ({ data }: DataTableProps) => {
               <TableHead className="text-muted-foreground font-medium">Artis</TableHead>
               <TableHead className="text-muted-foreground font-medium">Platform</TableHead>
               <TableHead className="text-muted-foreground font-medium text-right">Streams</TableHead>
-              <TableHead className="text-muted-foreground font-medium text-right">Revenue</TableHead>
+              <TableHead className="text-muted-foreground font-medium text-right">Revenue (USD)</TableHead>
+              <TableHead className="text-muted-foreground font-medium text-right">Revenue (IDR)</TableHead>
               <TableHead className="text-muted-foreground font-medium">Tanggal</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data.slice(0, 100).map((row, index) => (
-              <TableRow 
-                key={row.id} 
-                className="border-border/30 hover:bg-muted/30 transition-colors"
-              >
-                <TableCell className="font-medium text-foreground max-w-[200px] truncate">
-                  {row.trackTitle}
-                </TableCell>
-                <TableCell className="text-muted-foreground max-w-[150px] truncate">
-                  {row.artist}
-                </TableCell>
-                <TableCell>
-                  <span className="px-2 py-1 text-xs rounded-full bg-primary/10 text-primary">
-                    {row.platform}
-                  </span>
-                </TableCell>
-                <TableCell className="text-right text-foreground">
-                  {formatNumber(row.streams)}
-                </TableCell>
-                <TableCell className="text-right font-medium text-primary">
-                  {formatCurrency(row.revenue)}
-                </TableCell>
-                <TableCell className="text-muted-foreground text-sm">
-                  {row.date}
-                </TableCell>
-              </TableRow>
-            ))}
+            {data.slice(0, 100).map((row) => {
+              const dualCurrency = formatDualCurrency(row.revenue, exchangeRate);
+              return (
+                <TableRow 
+                  key={row.id} 
+                  className="border-border/30 hover:bg-muted/30 transition-colors"
+                >
+                  <TableCell className="font-medium text-foreground max-w-[200px] truncate">
+                    {row.trackTitle}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground max-w-[150px] truncate">
+                    {row.artist}
+                  </TableCell>
+                  <TableCell>
+                    <span className="px-2 py-1 text-xs rounded-full bg-primary/10 text-primary">
+                      {row.platform}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right text-foreground">
+                    {formatNumber(row.streams)}
+                  </TableCell>
+                  <TableCell className="text-right font-medium text-primary">
+                    {dualCurrency.usd}
+                  </TableCell>
+                  <TableCell className="text-right text-muted-foreground">
+                    {dualCurrency.idr}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground text-sm">
+                    {row.date}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
         {data.length > 100 && (
