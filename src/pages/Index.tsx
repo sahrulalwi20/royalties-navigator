@@ -29,7 +29,8 @@ const Index = () => {
   });
   const [filters, setFilters] = useState<FilterState>({
     platform: 'all',
-    dateRange: { from: undefined, to: undefined },
+    month: 'all',
+    country: 'all',
     searchQuery: '',
   });
 
@@ -42,11 +43,43 @@ const Index = () => {
     return uniquePlatforms.sort();
   }, [rawData]);
 
+  // Get unique months for filter dropdown
+  const months = useMemo(() => {
+    const uniqueMonths = [...new Set(rawData.map((d) => {
+      // Extract YYYY-MM from date string
+      if (d.date) {
+        const match = d.date.match(/^(\d{4})-(\d{2})/);
+        if (match) return `${match[1]}-${match[2]}`;
+      }
+      return null;
+    }).filter(Boolean))] as string[];
+    return uniqueMonths.sort().reverse(); // Most recent first
+  }, [rawData]);
+
+  // Get unique countries for filter dropdown
+  const countries = useMemo(() => {
+    const uniqueCountries = [...new Set(rawData.map((d) => d.country).filter(Boolean))] as string[];
+    return uniqueCountries.sort();
+  }, [rawData]);
+
   // Apply filters to data
   const filteredData = useMemo(() => {
     return rawData.filter((item) => {
       // Platform filter
       if (filters.platform !== 'all' && item.platform !== filters.platform) {
+        return false;
+      }
+
+      // Month filter
+      if (filters.month !== 'all' && item.date) {
+        const itemMonth = item.date.substring(0, 7); // Get YYYY-MM
+        if (itemMonth !== filters.month) {
+          return false;
+        }
+      }
+
+      // Country filter
+      if (filters.country !== 'all' && item.country !== filters.country) {
         return false;
       }
 
@@ -89,7 +122,8 @@ const Index = () => {
     // Reset filters when switching tabs
     setFilters({
       platform: 'all',
-      dateRange: { from: undefined, to: undefined },
+      month: 'all',
+      country: 'all',
       searchQuery: '',
     });
   };
@@ -167,6 +201,8 @@ const Index = () => {
                   filters={filters}
                   onFilterChange={setFilters}
                   platforms={platforms}
+                  months={months}
+                  countries={countries}
                 />
               </section>
 
