@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { FilterState } from '@/types/royalty';
+import { formatCountryWithCode, getCountryName } from '@/utils/countryNames';
 
 interface DataFiltersProps {
   filters: FilterState;
@@ -122,13 +123,15 @@ const DataFilters = ({ filters, onFilterChange, platforms, months, countries }: 
               onValueChange={(value) => updateFilter('country', value)}
             >
               <SelectTrigger className="w-full bg-background/50 border-border/50">
-                <SelectValue placeholder="Semua Negara" />
+                <SelectValue placeholder="Semua Negara">
+                  {filters.country === 'all' ? 'Semua Negara' : formatCountryWithCode(filters.country)}
+                </SelectValue>
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="max-h-[300px]">
                 <SelectItem value="all">Semua Negara</SelectItem>
                 {countries.map((country) => (
                   <SelectItem key={country} value={country}>
-                    {country}
+                    {formatCountryWithCode(country)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -163,7 +166,7 @@ const DataFilters = ({ filters, onFilterChange, platforms, months, countries }: 
             )}
             {filters.country !== 'all' && (
               <span className="px-2 py-1 text-xs rounded-full bg-warning/10 text-warning">
-                Negara: {filters.country}
+                Negara: {formatCountryWithCode(filters.country)}
               </span>
             )}
             {filters.searchQuery && (
